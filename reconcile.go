@@ -63,7 +63,7 @@ func reconcileOnce(ctx context.Context, platform *sdk.PlatformClient, h *handler
 	seen := map[string]bool{}
 	current, tokens := h.snapshot()
 	for _, access := range accesses {
-		voucher := parseMap(access["voucher"])
+
 		devices, _ := access["devices"].([]any)
 		for _, item := range devices {
 			dev, ok := item.(map[string]any)
@@ -74,15 +74,8 @@ func reconcileOnce(ctx context.Context, platform *sdk.PlatformClient, h *handler
 			if id == "" {
 				continue
 			}
-			cfg := clone(voucher)
-			cfg["_tp_scope"] = marshal([]any{access["tenant_id"], access["id"]})
-			cfg["remote_id"] = value(parseMap(dev["protocol_config"]), "remote_id")
-			if n, _ := dev["device_number"].(string); n != "" {
-				cfg["device_number"] = n
-			}
-			deviceVoucher := parseMap(dev["voucher"])
-			token, _ := deviceVoucher["username"].(string)
-			cfg["_tp_password"], _ = deviceVoucher["password"].(string)
+			cfg := acBindingConfig(access, dev)
+			token, _ := parseMap(dev["voucher"])["username"].(string)
 			if old, ok := current[id]; !ok || tokens[id] != token || old["_tp_password"] != cfg["_tp_password"] {
 				err = h.OnDeviceAdd(ctx, sdk.DeviceAddRequest{DeviceID: id, DeviceConfig: cfg, AccessToken: token})
 			} else if !sameConfig(old, cfg) {

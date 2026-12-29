@@ -1,0 +1,15 @@
+{
+  "model": {
+    "name": "家庭空调 ECHONET Lite 局域网直连",
+    "fields": [
+      {"kind":"TELEMETRY","identifier":"power_on","nameI18n":{"default":"开关状态"},"access":{"read":true,"write":false,"observe":true},"valueType":{"kind":"BOOL"}},
+      {"kind":"TELEMETRY","identifier":"mode","nameI18n":{"default":"运行模式"},"access":{"read":true,"write":false,"observe":true},"valueType":{"kind":"STRING"}},
+      {"kind":"TELEMETRY","identifier":"target_temperature_c","nameI18n":{"default":"设定温度"},"access":{"read":true,"write":false,"observe":true},"valueType":{"kind":"INT"},"unit":"C"},
+      {"kind":"TELEMETRY","identifier":"room_temperature_c","nameI18n":{"default":"室内温度"},"access":{"read":true,"write":false,"observe":true},"valueType":{"kind":"INT"},"unit":"C"}
+    ]
+  },
+  "resources": {
+    "profile":{"author":"ThingsPanel","brand":"ECHONET Lite","modelNumber":"家庭空调类 0x0130","tags":[],"cover":"","version":"1.0.0"},
+    "webChartConfig":null,"appChartConfig":null
+  }
+}
