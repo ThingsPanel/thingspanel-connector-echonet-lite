@@ -4,9 +4,9 @@ metadata:
   name: echonet-lite
   displayName: "ECHONET Lite 智能电表与家庭空调"
   connectorKey: echonet-lite
-  version: "1.1.0"
+  version: "1.1.1"
 spec:
-  image: ghcr.io/thingspanel/thingspanel-connector-echonet-lite:v1.1.0-home-ac-rc.2
+  image: ghcr.io/thingspanel/thingspanel-connector-echonet-lite:v1.1.1-rc.1
   httpPort: 9001
   healthCheckPath: /health
   mqttTopicPrefix: "plugin/echonet-lite/"

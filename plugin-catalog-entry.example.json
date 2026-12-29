@@ -1,6 +1,6 @@
 {
   "id": "echonet-lite",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "kind": "service",
   "description": "ECHONET Lite 智能电表与家庭空调 ThingsPanel connector",
   "image_id": "sha256:0000000000000000000000000000000000000000000000000000000000000000",

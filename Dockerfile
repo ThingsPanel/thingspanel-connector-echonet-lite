@@ -10,6 +10,6 @@ FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=build /app /app
 COPY --from=build /tmp/plugin-licenses /usr/share/doc/plugin/
 COPY --from=build /tmp/license-inventory.json /usr/share/doc/plugin/license-inventory.json
-USER 10001:10001
+USER 65534:65534
 EXPOSE 9001 3610/udp
 ENTRYPOINT ["/app"]
