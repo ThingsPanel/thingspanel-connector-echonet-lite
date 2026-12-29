@@ -13,10 +13,10 @@ import (
 
 func Schema() map[string]any {
 	return map[string]any{"type": "object", "required": []string{"host"}, "properties": map[string]any{
-		"host":         map[string]any{"type": "string", "title": "已授权设备 IP (IPv4/IPv6，可含接口 zone)"},
+		"host":         map[string]any{"type": "string", "title": "设备局域网 IP", "description": "填写已授权的设备地址（IPv4 或 IPv6，可含 zone）；空调请使用可信局域网。"},
 		"device_class": map[string]any{"type": "string", "title": "设备类型", "enum": []string{"meter", "home_air_conditioner"}, "default": "meter", "enumNames": []string{"低压智能电表", "家庭空调（ECHONET Lite）"}},
 		"name":         map[string]any{"type": "string", "title": "设备名称"},
-		"instance":     map[string]any{"type": "integer", "title": "设备实例号", "minimum": 1, "maximum": 127, "default": 1},
+		"instance":     map[string]any{"type": "integer", "title": "设备实例号（通常为 1）", "minimum": 1, "maximum": 127, "default": 1},
 	}}
 }
 

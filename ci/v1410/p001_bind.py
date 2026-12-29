@@ -24,7 +24,9 @@ for task,profile_name,expected in [('ECHONET_METER','meter',{'instantaneous_powe
     if legacy and task!='ECHONET_METER':continue
     # Old meter voucher intentionally omits device_class.
     cfg={'host':'172.31.219.240','source_id':'lab-'+task.lower()}
-    if task=='ECHONET_AC': cfg['device_class']=profile_name
+    if task=='ECHONET_AC':
+        cfg['device_class']=profile_name
+        del cfg['source_id']
     units={'instantaneous_power_w':'W','target_temperature_c':'°C','room_temperature_c':'°C'}
     profile={'legacy_thing_model':{'telemetry':[{'data_identifier':k,'data_name':k,'unit':units.get(k,''),'data_type':'Boolean' if isinstance(v,bool) else 'String' if isinstance(v,str) else 'Number','read_write_flag':'R','description':''} for k,v in expected.items()]}}
     voucher=json.dumps(cfg,separators=(',',':'))

@@ -48,7 +48,7 @@ func TestHomeACRealUDP(t *testing.T) {
 		}
 		done <- nil
 	}()
-	cfg := map[string]any{"host": "127.0.0.1", "device_class": "home_air_conditioner", "instance": 2, "source_id": "ac"}
+	cfg := map[string]any{"host": "127.0.0.1", "device_class": "home_air_conditioner", "instance": 2, "source_id": ""}
 	assertDiscoveryEntry(t, cfg, "air-conditioner")
 	x, e := Collect(context.Background(), cfg)
 	if e != nil || x["air-conditioner"]["room_temperature_c"] != -5 || x["air-conditioner"]["power_on"] != false || x["air-conditioner"]["mode"] != "heat" || x["air-conditioner"]["target_temperature_c"] != 24 {
@@ -82,5 +82,23 @@ func TestHomeACMalformedAndScope(t *testing.T) {
 	a, eoj, e := objectAddress(map[string]any{"host": "127.0.0.1"})
 	if e != nil || a == "" || eoj != [3]byte{2, 0x88, 1} {
 		t.Fatal("legacy meter default changed")
+	}
+}
+
+func TestAccessIdentityCompatibility(t *testing.T) {
+	for _, c := range []map[string]any{{"device_class": "home_air_conditioner", "host": "192.168.1.4"}, {"device_class": "home_air_conditioner", "host": "192.168.1.8"}} {
+		s, e := accessSourceID(c)
+		if e != nil || s != "ac-local" {
+			t.Fatalf("automatic AC identity %q %v", s, e)
+		}
+	}
+	for _, c := range []map[string]any{{"source_id": "old-meter"}, {"device_class": "home_air_conditioner", "source_id": "old-ac-source"}} {
+		s, e := accessSourceID(c)
+		if e != nil || s != c["source_id"] {
+			t.Fatal("explicit ID changed")
+		}
+	}
+	if _, e := accessSourceID(map[string]any{}); e == nil {
+		t.Fatal("legacy meter silently accepted blank ID")
 	}
 }

@@ -59,8 +59,9 @@ func (h *handler) ListDevices(ctx context.Context, req sdk.DeviceListRequest) (s
 	if err != nil {
 		return sdk.DeviceListResponse{}, err
 	}
-	if value(cfg, "source_id") == "" {
-		return sdk.DeviceListResponse{}, fmt.Errorf("source_id required")
+	source, err := accessSourceID(cfg)
+	if err != nil {
+		return sdk.DeviceListResponse{}, err
 	}
 	items, err := Discover(ctx, cfg)
 	if err != nil {
@@ -73,7 +74,7 @@ func (h *handler) ListDevices(ctx context.Context, req sdk.DeviceListRequest) (s
 			return sdk.DeviceListResponse{}, fmt.Errorf("empty or duplicate remote id")
 		}
 		seen[d.ID] = true
-		number := deviceNumber(value(cfg, "source_id"), d.ID)
+		number := deviceNumber(source, d.ID)
 		list = append(list, sdk.DiscoveredDevice{DeviceName: d.Name, DeviceNumber: number, Description: d.Description, ProtocolConfig: marshal(map[string]any{"remote_id": d.ID, "device_number": number})})
 	}
 	sort.Slice(list, func(i, j int) bool { return list[i].DeviceNumber < list[j].DeviceNumber })
@@ -168,6 +169,20 @@ func clone(m map[string]any) map[string]any {
 	}
 	return out
 }
+
+// One authorized AC object per service access. CE v1.4.9 namespaces IDs by
+// tenant and service access, so a fixed local default is stable across DHCP
+// changes and separate access points. Preserve all explicitly configured IDs
+// and never silently alter the legacy meter identity contract.
+func accessSourceID(cfg map[string]any) (string, error) {
+	if s := value(cfg, "source_id"); s != "" {
+		return s, nil
+	}
+	if value(cfg, "device_class") == "home_air_conditioner" {
+		return "ac-local", nil
+	}
+	return "", fmt.Errorf("智能电表须填写接入点唯一编号（沿用旧配置）")
+}
 func deviceNumber(source, id string) string {
 	digest := sha256.Sum256([]byte(marshal([]string{"echonet-lite", source, id})))
 	return fmt.Sprintf("tp-%x", digest[:14])
@@ -187,8 +202,7 @@ func (h *handler) FormConfig(context.Context) (sdk.FormConfig, error) {
 			p["inputType"] = "password"
 		}
 	}
-	s["required"] = append(s["required"].([]string), "source_id")
-	s["properties"].(map[string]any)["source_id"] = map[string]any{"type": "string", "title": "接入点唯一编号（不同来源请填不同值，绑定后保持固定）"}
+	s["properties"].(map[string]any)["source_id"] = map[string]any{"type": "string", "title": "接入点唯一编号", "description": "空调可留空，电表必填；已有绑定请沿用原编号。"}
 	return sdk.FormConfig{Schema: s}, nil
 }
 func (h *handler) snapshot() (map[string]map[string]any, map[string]string) {
