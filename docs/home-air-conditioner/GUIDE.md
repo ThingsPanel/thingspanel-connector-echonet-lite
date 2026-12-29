@@ -24,7 +24,7 @@
 | target_temperature_c | 当前模式设定温度 °C | 整数 |
 | room_temperature_c | 实测室温 °C | 整数 |
 
-兼容原智能电表：默认仍为低压表，原 host/source_id/instance、remote_id、设备编号算法及 E7 字段不变。新版新发现携带外部编号用于平台绑定判定；不要为了升级删除历史设备。旧版公开1.0.0镜像因 OCI labels 被原版 Agent 拒绝新装；旧绑定显示缺陷已提交独立修复候选。旧版精确应用字节升级验收尚未完成，不保证已有绑定升级，勿删除设备或历史。
+兼容原智能电表：默认仍为低压表，原 host/source_id/instance、remote_id、设备编号算法及 E7 字段不变。新版新发现携带外部编号用于平台绑定判定；不要为了升级删除历史设备。旧版公开1.0.0镜像因 OCI labels 被原版 Agent 拒绝新装；旧绑定显示缺陷已提交独立修复候选。旧 1.0.0 精确应用字节经实验专用无 labels 衍生镜像 → 已批准 1.1.0 的隔离原地升级通过：保留安装 ID、旧设备 ID、原配置及历史、产生新遥测。原公开1.0.0镜像无法按旧 Agent 策略新装；不能把实验衍生镜像作为生产制品。原旧绑定显示标志与旧系统一致，另有底座修复候选；勿删除设备或历史。[升级验收](https://github.com/ThingsPanel/thingspanel-connector-echonet-lite/actions/runs/52502282246)。
 
 ## 正式发布与实测范围
 
