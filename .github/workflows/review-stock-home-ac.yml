@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [review/mitsubishi-home-ac-direct]
-    paths: ['.github/workflows/review-stock-home-ac.yml']
+    paths: ['.github/workflows/review-stock-home-ac.yml', 'ci/v1410/**', '*.go']
 permissions:
   contents: read
 jobs:

@@ -46,7 +46,7 @@ trap finish EXIT
 note "ECHONET real platform acceptance: Linux x86_64 GitHub-hosted Docker Engine, no registry/market publication, synthetic fixtures only"
 # A separate manual workflow fixes the published image to a previously verified
 # public index. Default source acceptance remains unchanged.
-note 'Exact published ECHONET 1.0.0 synthetic platform acceptance'
+note 'Exact checked-out ECHONET 1.1.0 candidate synthetic platform acceptance'
 note "installer v1.4.10 commit a2c8b50b8caea78b704056494ee2a0445151c03b (frontend 1.4.10; backend/encore/broker 1.4.9)"
 # codeload gzip bytes can differ across regions; verify the actual immutable Git
 # object and release tag, then archive just the verified tree.

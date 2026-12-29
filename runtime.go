@@ -16,16 +16,22 @@ import (
 )
 
 type handler struct {
-	info      sdk.ConnectorInfo
-	mu        sync.RWMutex
-	bound     map[string]map[string]any // platform device ID -> merged service and device config
-	tokens    map[string]string
-	clients   map[string]mqtt.Client
-	reconcile chan struct{}
+	info              sdk.ConnectorInfo
+	mu                sync.RWMutex
+	bound             map[string]map[string]any // platform device ID -> merged service and device config
+	tokens            map[string]string
+	clients           map[string]mqtt.Client
+	reconcile         chan struct{}
+	controlOwner      *acControlOwner
+	commandSlots      chan struct{}
+	bindingGeneration map[string]uint64
+	bindingLife       map[string]context.Context
+	cancelBinding     map[string]context.CancelFunc
+	generation        uint64
 }
 
 func newHandler(info sdk.ConnectorInfo) *handler {
-	return &handler{info: info, bound: map[string]map[string]any{}, tokens: map[string]string{}, clients: map[string]mqtt.Client{}, reconcile: make(chan struct{}, 1)}
+	return &handler{info: info, bound: map[string]map[string]any{}, tokens: map[string]string{}, clients: map[string]mqtt.Client{}, reconcile: make(chan struct{}, 1), commandSlots: make(chan struct{}, 8), bindingGeneration: map[string]uint64{}, bindingLife: map[string]context.Context{}, cancelBinding: map[string]context.CancelFunc{}}
 }
 
 func (h *handler) FormConfigFor(ctx context.Context, req sdk.FormConfigRequest) (sdk.FormConfig, error) {
@@ -67,7 +73,8 @@ func (h *handler) ListDevices(ctx context.Context, req sdk.DeviceListRequest) (s
 			return sdk.DeviceListResponse{}, fmt.Errorf("empty or duplicate remote id")
 		}
 		seen[d.ID] = true
-		list = append(list, sdk.DiscoveredDevice{DeviceName: d.Name, DeviceNumber: deviceNumber(value(cfg, "source_id"), d.ID), Description: d.Description, ProtocolConfig: marshal(map[string]any{"remote_id": d.ID})})
+		number := deviceNumber(value(cfg, "source_id"), d.ID)
+		list = append(list, sdk.DiscoveredDevice{DeviceName: d.Name, DeviceNumber: number, Description: d.Description, ProtocolConfig: marshal(map[string]any{"remote_id": d.ID, "device_number": number})})
 	}
 	sort.Slice(list, func(i, j int) bool { return list[i].DeviceNumber < list[j].DeviceNumber })
 	page, size := req.Page, req.PageSize
@@ -85,10 +92,20 @@ func (h *handler) ListDevices(ctx context.Context, req sdk.DeviceListRequest) (s
 	return sdk.DeviceListResponse{Total: len(list), List: list[start:end]}, nil
 }
 
+// Called under h.mu. Revoke previous command lifetime before the binding changes.
+func (h *handler) renewBinding(id string) {
+	if cancel := h.cancelBinding[id]; cancel != nil {
+		cancel()
+	}
+	h.generation++
+	h.bindingGeneration[id] = h.generation
+	h.bindingLife[id], h.cancelBinding[id] = context.WithCancel(context.Background())
+}
 func (h *handler) OnDeviceAdd(_ context.Context, req sdk.DeviceAddRequest) error {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if h.tokens[req.DeviceID] != req.AccessToken || !sameConfig(h.bound[req.DeviceID], req.DeviceConfig) {
+	if h.bindingLife[req.DeviceID] == nil || h.tokens[req.DeviceID] != req.AccessToken || !sameConfig(h.bound[req.DeviceID], req.DeviceConfig) {
+		h.renewBinding(req.DeviceID)
 		if client := h.clients[req.DeviceID]; client != nil {
 			client.Disconnect(250)
 		}
@@ -102,6 +119,7 @@ func (h *handler) OnConfigUpdate(_ context.Context, req sdk.ConfigUpdateRequest)
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if !sameConfig(h.bound[req.DeviceID], req.DeviceConfig) {
+		h.renewBinding(req.DeviceID)
 		if c := h.clients[req.DeviceID]; c != nil {
 			c.Disconnect(250)
 		}
@@ -113,6 +131,12 @@ func (h *handler) OnConfigUpdate(_ context.Context, req sdk.ConfigUpdateRequest)
 func (h *handler) OnDeviceDelete(_ context.Context, req sdk.DeviceDeleteRequest) error {
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	if cancel := h.cancelBinding[req.DeviceID]; cancel != nil {
+		cancel()
+	}
+	delete(h.cancelBinding, req.DeviceID)
+	delete(h.bindingLife, req.DeviceID)
+	delete(h.bindingGeneration, req.DeviceID)
 	delete(h.bound, req.DeviceID)
 	delete(h.tokens, req.DeviceID)
 	if c := h.clients[req.DeviceID]; c != nil {
@@ -186,6 +210,9 @@ func (h *handler) runTelemetry(ctx context.Context) {
 		select {
 		case <-ctx.Done():
 			h.mu.Lock()
+			for _, cancel := range h.cancelBinding {
+				cancel()
+			}
 			for _, c := range h.clients {
 				c.Disconnect(250)
 			}
@@ -271,6 +298,27 @@ func (h *handler) mqttClient(deviceID, token string) mqtt.Client {
 		return nil
 	}
 	h.clients[deviceID] = c
+	if cfg, err := driverConfig(h.bound[deviceID]); err == nil && h.controlOwner.eligible(cfg) && h.controlOwner.authorizedBinding(deviceID, cfg) && acCommandNumber.MatchString(value(cfg, "device_number")) {
+		gen := h.bindingGeneration[deviceID]
+		topic := "plugin/echonet-lite/devices/command/" + value(cfg, "device_number") + "/+"
+		sub := c.Subscribe(topic, 1, func(client mqtt.Client, m mqtt.Message) {
+			if m.Retained() || len(m.Payload()) > 4096 {
+				return
+			}
+			select {
+			case h.commandSlots <- struct{}{}:
+				body, topic := append([]byte(nil), m.Payload()...), m.Topic()
+				go func() {
+					defer func() { <-h.commandSlots }()
+					h.receiveACCommand(client, deviceID, gen, topic, body, false)
+				}()
+			default:
+			}
+		})
+		if !sub.WaitTimeout(5*time.Second) || sub.Error() != nil {
+			slog.Warn("ECHONET command subscription unavailable; telemetry stays enabled")
+		}
+	}
 	return c
 }
 

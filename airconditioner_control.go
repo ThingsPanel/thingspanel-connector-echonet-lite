@@ -87,7 +87,7 @@ func acSetResponse(b []byte, tid [2]byte, eoj [3]byte, p byte) error {
 // Single bounded transaction sequence: advertised read & write capability,
 // then SetC exactly once, then independent fresh GET with exact state readback.
 // A transport failure after sending SetC is uncertain, never an automatic retry.
-func setACAndReadback(ctx context.Context, cfg map[string]any, command acControl) error {
+func setACAndReadback(ctx context.Context, cfg map[string]any, command acControl, authorize func(context.Context) bool) error {
 	if value(cfg, "device_class") != "home_air_conditioner" {
 		return fmt.Errorf("wrong device class")
 	}
@@ -186,6 +186,9 @@ func setACAndReadback(ctx context.Context, cfg map[string]any, command acControl
 	}
 	// Even the model-configured setpoint cannot be emitted by the application
 	// unless this operation is behind the owner gate. The helper is not registered.
+	if authorize == nil || ctx.Err() != nil || !authorize(ctx) || ctx.Err() != nil {
+		return fmt.Errorf("current command authority not verified")
+	}
 	b, tid, err := exchange(func(t [2]byte) []byte { return acSetC(t, eoj, command) })
 	if err != nil {
 		return fmt.Errorf("SetC outcome uncertain: %w", err)

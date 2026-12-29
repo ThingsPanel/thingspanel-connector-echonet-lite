@@ -18,6 +18,16 @@ func main() {
 	}
 	h := newHandler(info)
 	server := sdk.NewServer(info, h)
+	// Explicitly review-only. Stock v1.4.9 must never write even if this flag is set.
+	if info.BackendURL != "" && info.RuntimeToken != "" && os.Getenv("ECHONET_MANAGED_CONTROL_TEST") == "true" {
+		owner, err := newACControlOwner(server.Platform(), os.Getenv("ECHONET_CONTROL_BINDINGS"))
+		if err != nil {
+			slog.Warn("ECHONET managed review control disabled: invalid operator bindings")
+		} else {
+			h.controlOwner = owner
+		}
+	}
+
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	go h.runTelemetry(ctx)

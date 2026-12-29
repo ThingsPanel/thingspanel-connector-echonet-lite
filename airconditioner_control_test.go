@@ -106,7 +106,7 @@ func TestACControlReadback(t *testing.T) {
 			cfg := map[string]any{"host": "127.0.0.1", "device_class": "home_air_conditioner"}
 			ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 			defer cancel()
-			err = setACAndReadback(ctx, cfg, scenario.control)
+			err = setACAndReadback(ctx, cfg, scenario.control, func(context.Context) bool { return true })
 			ok := scenario.getMap && scenario.setMap && !scenario.reject && !scenario.unchanged
 			if (err == nil) != ok {
 				t.Errorf("expected verified=%v got %v", ok, err)
