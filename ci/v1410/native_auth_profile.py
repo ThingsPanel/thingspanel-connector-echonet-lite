@@ -20,7 +20,10 @@ compose=root/'docker-compose.yml';s=compose.read_text()
 # Only change the two reviewed Encore processes, not backend/Agent/broker or
 # port exposure. Preserve every existing runtime business and notification setting.
 for name,filename,next_name in [('encore-api','runtime.encore.json','notification-smtp'),('notification-core','runtime.notification.json','automation-scheduler')]:
- a=s.index('  '+name+':\n');b=s.index('  '+next_name+':\n',a);part=s[a:b]
+ # Anchor top-level service keys; nested depends_on keys may contain the same text.
+ starts=list(re.finditer(r'(?m)^  '+re.escape(name)+r':$' ,s));ends=list(re.finditer(r'(?m)^  '+re.escape(next_name)+r':$',s))
+ assert len(starts)==len(ends)==1 and starts[0].start()<ends[0].start()
+ a,b=starts[0].start(),ends[0].start();part=s[a:b]
  assert part.count('TP_AUTH_MODE: legacy-jwt')==1 and part.count('    volumes:\n')==1
  digest=hashlib.sha256((n/filename).read_bytes()).hexdigest()
  part,count=re.subn(r'(?m)^    image: .*$',f'    image: {image}',part);assert count==1
