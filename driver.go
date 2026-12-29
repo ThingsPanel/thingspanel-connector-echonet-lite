@@ -13,9 +13,10 @@ import (
 
 func Schema() map[string]any {
 	return map[string]any{"type": "object", "required": []string{"host"}, "properties": map[string]any{
-		"host":     map[string]any{"type": "string", "title": "已授权电表 IP (IPv4/IPv6，可含接口 zone)"},
-		"name":     map[string]any{"type": "string", "title": "设备名称"},
-		"instance": map[string]any{"type": "integer", "title": "智能电表实例号", "minimum": 1, "maximum": 127, "default": 1},
+		"host":         map[string]any{"type": "string", "title": "已授权设备 IP (IPv4/IPv6，可含接口 zone)"},
+		"device_class": map[string]any{"type": "string", "title": "设备类型", "enum": []string{"meter", "home_air_conditioner"}, "default": "meter", "enumNames": []string{"低压智能电表", "家庭空调（ECHONET Lite）"}},
+		"name":         map[string]any{"type": "string", "title": "设备名称"},
+		"instance":     map[string]any{"type": "integer", "title": "设备实例号", "minimum": 1, "maximum": 127, "default": 1},
 	}}
 }
 
@@ -24,7 +25,7 @@ var port = 3610 // UDP request and response destination port per specification. 
 var listenPort = 3610
 var receiveSlot = make(chan struct{}, 1)
 
-func meter(cfg map[string]any) (string, [3]byte, error) {
+func objectAddress(cfg map[string]any) (string, [3]byte, error) {
 	host := value(cfg, "host")
 	ipText := host
 	if zone := strings.LastIndex(host, "%"); zone >= 0 {
@@ -54,7 +55,19 @@ func meter(cfg map[string]any) (string, [3]byte, error) {
 	if i < 1 || i > 127 {
 		return "", [3]byte{}, fmt.Errorf("instance must be 1..127")
 	}
-	return a.String(), [3]byte{2, 0x88, byte(i)}, nil
+	switch value(cfg, "device_class") {
+	case "", "meter":
+		return a.String(), [3]byte{2, 0x88, byte(i)}, nil
+	case "home_air_conditioner":
+		// Vendor requires a secure local network. Avoid public IP requests;
+		// link-local, private networks and local lab fixture only.
+		if !a.IP.IsPrivate() && !a.IP.IsLinkLocalUnicast() && !a.IP.IsLoopback() {
+			return "", [3]byte{}, fmt.Errorf("air conditioner requires an authorized private or link-local IP")
+		}
+		return a.String(), [3]byte{1, 0x30, byte(i)}, nil
+	default:
+		return "", [3]byte{}, fmt.Errorf("unsupported ECHONET device class")
+	}
 }
 func getRequest(tid [2]byte, eoj [3]byte, prop byte) []byte {
 	return []byte{0x10, 0x81, tid[0], tid[1], controller[0], controller[1], controller[2], eoj[0], eoj[1], eoj[2], 0x62, 1, prop, 0}
@@ -74,7 +87,7 @@ func readPower(ctx context.Context, cfg map[string]any) (map[string]any, error) 
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
-	addr, eoj, e := meter(cfg)
+	addr, eoj, e := objectAddress(cfg)
 	if e != nil {
 		return nil, e
 	}
@@ -132,6 +145,16 @@ func readPower(ctx context.Context, cfg map[string]any) (map[string]any, error) 
 	}
 }
 func Discover(ctx context.Context, cfg map[string]any) ([]Device, error) {
+	if value(cfg, "device_class") == "home_air_conditioner" {
+		if _, e := readAC(ctx, cfg); e != nil {
+			return nil, e
+		}
+		n := value(cfg, "name")
+		if n == "" {
+			n = "ECHONET Lite home air conditioner"
+		}
+		return []Device{{ID: "air-conditioner", Name: n, Description: "Configured local home air conditioner EOJ 0130; verified standard properties"}}, nil
+	}
 	if _, e := readPower(ctx, cfg); e != nil {
 		return nil, e
 	}
@@ -142,6 +165,13 @@ func Discover(ctx context.Context, cfg map[string]any) ([]Device, error) {
 	return []Device{{ID: "meter", Name: n, Description: "Configured low-voltage meter EOJ 0288, E7 only"}}, nil
 }
 func Collect(ctx context.Context, cfg map[string]any) (map[string]map[string]any, error) {
+	if value(cfg, "device_class") == "home_air_conditioner" {
+		m, err := readAC(ctx, cfg)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]map[string]any{"air-conditioner": m}, nil
+	}
 	m, e := readPower(ctx, cfg)
 	if e != nil {
 		return nil, e

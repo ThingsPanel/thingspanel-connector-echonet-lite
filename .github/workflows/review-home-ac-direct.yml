@@ -1,0 +1,25 @@
+name: ECHONET Lite home air conditioner direct review
+on:
+  push:
+    branches: [review/mitsubishi-home-ac-direct]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.5'
+      - name: Legacy meter and new home AC SDK and UDP real loopback tests
+        run: go test -race -count=1 ./...
+      - run: go vet ./...
+      - name: Two architecture compile review only
+        run: |
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o "$RUNNER_TEMP/ac-amd64" .
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -o "$RUNNER_TEMP/ac-arm64" .
+          file "$RUNNER_TEMP/ac-amd64" "$RUNNER_TEMP/ac-arm64"
