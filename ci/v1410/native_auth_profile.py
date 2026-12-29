@@ -7,7 +7,7 @@ assert re.fullmatch(r'tp819-ci-[0-9]+-[0-9]+',project) and image==project+'-enco
 assert os.environ.get('GITHUB_ACTIONS')=='true' and os.getuid()==0 and root==pathlib.Path(os.environ['TP819_LAB_DIR'])
 subprocess.run(['docker','image','inspect',image],check=True,stdout=subprocess.DEVNULL)
 # All generated secrets are from the prior fresh isolated installer preparation.
-values=dict(line.split('=',1) for line in (root/'.env').read_text().splitlines() if line and not line.startswith('#'))
+values=dict(line.split('=',1) for line in (root/'.env').read_text().splitlines() if '=' in line and not line.startswith('#'))
 assert re.fullmatch('[0-9a-f]{48}',values['TP_DATABASE_PASSWORD']) and re.fullmatch('[0-9a-f]{64}',values['TP_JWT_KEY'])
 # Match actual shared Community Redis db=1 and auth signing key. The native
 # service itself issues/verifies credentials; no session rows or token injection.

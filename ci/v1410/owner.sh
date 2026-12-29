@@ -105,7 +105,20 @@ PYCAND
   note 'PASS candidate backend image selected (not a stock CE control test)'
 fi
 if [[ -n "${TP819_NATIVE_AUTH_IMAGE:-}" ]]; then
-  step native-auth-owner-profile python3 "$CI/native_auth_profile.py" "$TP819_NATIVE_AUTH_IMAGE"
+  STAGE=native-auth-owner-profile
+  set +e
+  python3 "$CI/native_auth_profile.py" "$TP819_NATIVE_AUTH_IMAGE" > "$BASE/private/native-auth-owner-profile.log" 2>&1
+  rc=$?
+  set -e
+  python3 - "$BASE/private/native-auth-owner-profile.log" <<'PYDIAG' >> "$E"
+import pathlib,re,sys
+for line in pathlib.Path(sys.argv[1]).read_text(errors='replace').splitlines():
+ m=re.fullmatch(r'  File "[^"\n]*/native_auth_profile\.py", line ([0-9]+), in <module>',line)
+ if m: print('Native auth fixture line',m.group(1))
+ elif re.fullmatch(r'[a-zA-Z_][a-zA-Z0-9_.]*(?:Error|Exception)(?::.*)?',line):print('Native auth exception',line.split(':',1)[0])
+PYDIAG
+  if ((rc)); then exit "$rc"; fi
+  note 'PASS native-auth-owner-profile' 
 fi
 step native-bootstrap python3 config/native/prepare.py --bootstrap
 if [[ "${TP819_COMMAND_CONTROL_GATE:-0}" == 1 ]]; then
