@@ -179,12 +179,20 @@ python3 "$CI/lab_install_p001.py" > "$BASE/private/install.log" 2>&1
 install_rc=$?
 set -e
 python3 "$CI/install_evidence.py" "$BASE/private/install.log" >> "$E"
+python3 "$CI/owner_diagnostics.py" "$BASE/private/install.log" >> "$E"
 python3 "$CI/activation_evidence.py" >> "$E"
 if ((install_rc)); then exit "$install_rc"; fi
 note 'PASS official API install state enabled; not merely a health probe'
 step running-exact-candidate-image python3 "$CI/verify_running_image.py" "$IMAGE"
 note "PASS official Agent activated container uses exact candidate image config $IMAGE"
-step actual-native-control-bind python3 "$CI/owner_bind.py"
+STAGE=actual-native-control-bind
+set +e
+python3 "$CI/owner_bind.py" > "$BASE/private/owner-bind.log" 2>&1
+rc=$?
+set -e
+python3 "$CI/owner_diagnostics.py" "$BASE/private/owner-bind.log" >> "$E"
+if ((rc)); then exit "$rc"; fi
+note 'PASS actual-native-control-bind' 
 python3 - "$BASE/private/catalog-entry.json" "$BASE/private/catalog-entry-owner.json" <<'PYC'
 import pathlib,json,sys,re
 p=json.load(open(sys.argv[1])); d=json.load(open('echonet-control-fixture.json'))
@@ -205,5 +213,6 @@ python3 "$CI/owner_dispatch.py" > "$BASE/private/owner-command.log" 2>&1
 rc=$?
 set -e
 grep '^PASS ECHONET ' "$BASE/private/owner-command.log" >> "$E" || true
+python3 "$CI/owner_diagnostics.py" "$BASE/private/owner-command.log" >> "$E"
 if ((rc)); then exit "$rc"; fi
 note 'PASS exact unreleased backend + real MQTT broker + managed ECHONET UDP command readback, synthetic only'
