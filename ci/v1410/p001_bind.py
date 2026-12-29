@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 from lab_api import *
-import pathlib
+import pathlib,os
 admin,tenant=init()
 catalog=api('GET','/api/v1/plugin/catalog',admin)
 installation=next(e['installation'] for e in catalog if e['id']=='echonet-lite')
@@ -10,7 +10,9 @@ print('Service plugin info keys',list(plugin) if isinstance(plugin,dict) else ty
 plugin_id=plugin.get('id') if isinstance(plugin,dict) else None
 if not plugin_id:raise RuntimeError('No installed service-plugin ID')
 form=api('GET','/api/v1/service/access/voucher/form',tenant,query={'service_plugin_id':plugin_id})
-assert all(k in json.dumps(form) for k in ['host','source_id','device_class','home_air_conditioner']), 'actual form missing profile selection'
+legacy=os.getenv('ECHONET_UPGRADE_LEGACY')=='1'
+required=['host','source_id'] if legacy else ['host','source_id','device_class','home_air_conditioner']
+assert all(k in json.dumps(form) for k in required), 'actual form missing profile selection'
 print('Platform service plugin registry & voucher form OK')
 root=pathlib.Path(__file__).resolve().parent
 statefile='p001-bound-ids.json'
@@ -19,6 +21,7 @@ except FileNotFoundError: state={}
 def persist(task,values):
     state.setdefault(task,{}).update(values);save_private(statefile,state)
 for task,profile_name,expected in [('ECHONET_METER','meter',{'instantaneous_power_w':-125}),('ECHONET_AC','home_air_conditioner',{'power_on':False,'mode':'heat','target_temperature_c':24,'room_temperature_c':-5})]:
+    if legacy and task!='ECHONET_METER':continue
     # Old meter voucher intentionally omits device_class.
     cfg={'host':'172.31.219.240','source_id':'lab-'+task.lower()}
     if task=='ECHONET_AC': cfg['device_class']=profile_name
