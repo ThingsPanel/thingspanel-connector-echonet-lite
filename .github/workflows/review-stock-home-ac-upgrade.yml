@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [review/mitsubishi-home-ac-direct]
-    paths: ['.github/workflows/review-stock-home-ac-upgrade.yml']
+    paths: ['.github/workflows/review-stock-home-ac-upgrade.yml', 'ci/v1410/upgrade.sh', 'ci/v1410/upgrade_check.py']
 permissions:
   contents: read
 jobs:

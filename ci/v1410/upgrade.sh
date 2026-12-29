@@ -137,12 +137,16 @@ note "PASS exact prior 1.0.0 public index and image config $IMAGE"
 
 STAGE=image-policy
 [[ "$IMAGE" =~ ^sha256:[0-9a-f]{64}$ ]]
-python3 - "$IMAGE" <<'PY' > "$BASE/private/image-policy.log" 2>&1
+python3 - "$IMAGE" "$NEW_IMAGE" <<'PY' > "$BASE/private/image-policy.log" 2>&1
 import json,subprocess,sys
-x=json.loads(subprocess.check_output(['docker','image','inspect',sys.argv[1]]))[0]; assert x['Os']=='linux' and x['Architecture']=='amd64'
-c=x['Config']; assert not c.get('Labels') and not c.get('Volumes') and not c.get('OnBuild')
+for i in (1,2):
+ x=json.loads(subprocess.check_output(['docker','image','inspect',sys.argv[i]]))[0]; assert x['Os']=='linux' and x['Architecture']=='amd64'
+ c=x['Config']; assert not c.get('Volumes') and not c.get('OnBuild') and c['Entrypoint']==['/app']
+ if i==1:
+  assert c['Labels']=={'org.opencontainers.image.revision':'e3a629f8d318007099152cbf7c35ea8aeedce003','org.opencontainers.image.source':'https://github.com/ThingsPanel/thingspanel-connector-echonet-lite'} and c['User']=='65534:65534'
+ else: assert not c.get('Labels')
 PY
-note "PASS image $IMAGE linux/amd64; no labels/volumes/onbuild"
+note "PASS exact old image OCI source/revision labels only and candidate no labels; neither has volumes/onbuild"
 # Signed operator catalog with a unique key for this disposable runner only.
 step lab-signing-key openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out "$BASE/private/trust/lab-only-key.pem"
 step lab-public-root openssl pkey -in "$BASE/private/trust/lab-only-key.pem" -pubout -out "$BASE/private/trust/lab-only-root.pem"
