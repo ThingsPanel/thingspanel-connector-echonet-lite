@@ -1,4 +1,4 @@
-# 三菱电机家用空调：优先局域网直连 ECHONET Lite（1.1.0）
+# 三菱电机家用空调：优先局域网直连 ECHONET Lite（1.1.1）
 
 ## 先用 30 秒选对方案
 
@@ -13,7 +13,7 @@
 ## 连接（原版 CE 1.4.10 实验环境已验证）
 
 1. 在已合法安装及配置的兼容 Wi-Fi Control App 中打开 Edit Unit 的 ECHONET Lite；记录空调的局域网 IP，建议路由器设置 DHCP 地址保留，勿暴露到公网。
-2. 在 ThingsPanel 安装 ECHONET Lite 连接器 1.1.0（资源中心已批准；正式一键安装目录需要维护方签名更新）。在服务接入点选择“家庭空调（ECHONET Lite）”并填写 IP。通常实例号保留默认 1；可选设备名称；唯一编号空调可留空，由平台服务接入点命名空间区分设备（已有绑定沿用原编号）。一台空调对象一个接入点，不需要复制云凭据。
+2. 在 ThingsPanel 安装 ECHONET Lite 连接器 1.1.1（资源中心已批准；正式一键安装目录需要维护方签名更新）。在服务接入点选择“家庭空调（ECHONET Lite）”并填写 IP。通常实例号保留默认 1；可选设备名称；唯一编号空调可留空，由平台服务接入点命名空间区分设备（已有绑定沿用原编号）。一台空调对象一个接入点，不需要复制云凭据。
 3. 发现后绑定已上架的[家庭空调 ECHONET Lite 局域网直连物模型](https://r.thingspanel.cn/marketplace/8bba2fd8-d38b-468f-8fe6-25509acfe800)。应出现以下四个真实字段；对照机身状态及独立温度读数。空调没有响应时，先查部署网络和防火墙、是否启用协议及实际实例号，不要先重置设备。
 4. 每 30 秒采集。设备不提供测量/温度无效时省略相应点，不制造读数。协议未提供设备采样时间，平台记录采集时间；不要将老值等同于仍然有效。
 
@@ -28,8 +28,8 @@
 
 ## 正式发布与实测范围
 
-- 插件[资源中心 1.1.0](https://r.thingspanel.cn/marketplace/plugins/device/echonet-lite)，镜像固定摘要 sha256:99175ed12aa0c1e74a23c27ec4840ad3adfbb0f3d92692da3830811390ca3c77。
-- [精确公开镜像原版 CE 1.4.10 隔离安装验收](https://github.com/ThingsPanel/thingspanel-connector-echonet-lite/actions/runs/52500742100)通过电表和空调绑定、实时/历史、在线及解绑，模型[原版跨租户导入验收](https://github.com/ThingsPanel/thingspanel-connector-echonet-lite/actions/runs/52498812489)通过，均为合成设备，非现场实机。
+- 插件[资源中心 1.1.1](https://r.thingspanel.cn/marketplace/plugins/device/echonet-lite)，镜像固定摘要 sha256:8346d3519a68910adf725c74f0029b232ae237212cbfdbaac064726160a63932。
+- [精确公开镜像原版 CE 1.4.10 隔离安装验收](https://github.com/ThingsPanel/thingspanel-connector-echonet-lite/actions/runs/52504455787)通过电表和空调绑定、实时/历史、在线及解绑，模型[原版跨租户导入验收](https://github.com/ThingsPanel/thingspanel-connector-echonet-lite/actions/runs/52498812489)通过，均为合成设备，非现场实机。
 
 ## 控制与限制
 
