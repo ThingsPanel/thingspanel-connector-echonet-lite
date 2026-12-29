@@ -27,7 +27,7 @@ import subprocess,re
 # Classify only fixed error categories. Do not echo log lines or payloads.
 for service in ('broker-owner','notification-core','notification-smtp','notification-gateway','encore-api','backend','mosquitto','thingsvis-studio'):
  p=subprocess.run(['docker','compose','logs','--no-color','--tail','100',service],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True,timeout=12)
- for category,pattern in [('file-permission-denied',r'permission denied|operation not permitted'),('file-missing',r'no such file or directory'),('db-auth-failure',r'password authentication failed'),('connection-refused',r'connection refused'),('tls-error',r'x509:|tls:')]:
+ for category,pattern in [('file-permission-denied',r'permission denied|operation not permitted'),('file-missing',r'no such file or directory'),('db-auth-failure',r'password authentication failed'),('connection-refused',r'connection refused'),('tls-error',r'x509:|tls:'),('dictionary-config-invalid',r'dictionary configuration is invalid'),('dictionary-schema',r'dictionary schema adoption is not ready'),('auth-privacy',r'auth_privacy_profile_invalid'),('auth-config',r'auth_config_file_unavailable|auth_config_json_invalid'),('auth-origin',r'auth_session_or_origin_config_invalid'),('service-init',r'failed to initialize service|unable to initialize service'),('runtime-config',r'missing .*database|database.*not configured|invalid infra config')]:
   if re.search(pattern,p.stdout,re.I): print(f'DIAG {service} {category}')
 PYDIAG
       ) 2>/dev/null >> "$E" || true
