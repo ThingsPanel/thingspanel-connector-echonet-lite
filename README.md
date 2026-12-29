@@ -1,5 +1,8 @@
 # ECHONET Lite: smart meter and local home air conditioner (1.1.0)
 
+**正式已批准版本（资源中心）：1.1.0**。使用资源中心明确版本及固定摘要（不要拉取 GHCR “Latest” 或 rc 标签自行安装）。v1.1.1-rc.1 仅为待验签名目录兼容候选。原生家庭空调不采用 Home Assistant 中转。
+
+
 [中文安装与选型指南：三菱空调局域网直连](docs/home-air-conditioner/GUIDE.md) · Apache-2.0 candidate. The existing meter profile is unchanged. One authorized, already network-reachable ECHONET Lite low-voltage meter per ThingsPanel access point. Reads only signed instantaneous watts (EPC 0xE7 on EOJ 0x0288xx); not general ECHONET Lite class coverage or Wi-SUN B-route commissioning.
 
 ## Access point
