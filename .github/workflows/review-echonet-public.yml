@@ -1,4 +1,4 @@
-name: ECHONET immutable public candidate stock CE new installation
+name: ECHONET licensed immutable RC2 stock CE new installation
 on:
   workflow_dispatch:
   push:

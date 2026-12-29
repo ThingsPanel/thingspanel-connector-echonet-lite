@@ -125,10 +125,10 @@ STAGE=official-agent-checksum
 printf '%s  %s\n' 'baf9c6f92c012e97fe4797d029ffd16b3484ccbbcb097ff580699ccd08473656' "$BASE/private/tp-agent-linux-amd64" | sha256sum -c --status
 chmod 700 "$BASE/private/tp-agent-linux-amd64"
 note 'PASS official unmodified linux/amd64 Agent SHA256 baf9c6f92c012e97fe4797d029ffd16b3484ccbbcb097ff580699ccd08473656 (release plugin-connectors-v1.0.2; architecture-specific binary, no embedded VCS revision)'
-PUBLIC_REF='ghcr.io/thingspanel/thingspanel-connector-echonet-lite@sha256:49d21d2a2564630e7718b27703342c2c4fa3983f4a3e04ebdf6037a73581816c'
+PUBLIC_REF='ghcr.io/thingspanel/thingspanel-connector-echonet-lite@sha256:99175ed12aa0c1e74a23c27ec4840ad3adfbb0f3d92692da3830811390ca3c77'
 step pull-exact-public-image docker pull --platform linux/amd64 "$PUBLIC_REF"
 IMAGE=$(docker image inspect "$PUBLIC_REF" --format '{{.Id}}')
-[[ "$IMAGE" == 'sha256:19e2bd816fa63c28769c65feb8c4cb1f52e893eea81223a7f1b4cf371854c025' ]]
+[[ "$IMAGE" == 'sha256:bfc15d57f5166b6f85c4addf550da0bc58caf7dc66e6639fee746b0d00251cf1' ]]
 note "PASS immutable published candidate $PUBLIC_REF config $IMAGE"
 
 STAGE=image-policy
