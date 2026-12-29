@@ -192,7 +192,7 @@ rc=$?
 set -e
 python3 "$CI/owner_diagnostics.py" "$BASE/private/owner-bind.log" >> "$E"
 if ((rc)); then exit "$rc"; fi
-note 'PASS actual-native-control-bind' 
+note 'PASS actual-native-control-bind'
 python3 - "$BASE/private/catalog-entry.json" "$BASE/private/catalog-entry-owner.json" <<'PYC'
 import pathlib,json,sys,re
 p=json.load(open(sys.argv[1])); d=json.load(open('echonet-control-fixture.json'))

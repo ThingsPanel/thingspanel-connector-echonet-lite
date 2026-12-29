@@ -14,7 +14,8 @@ def until(f):
         try:
             v=f()
             if v:return v
-        except (AssertionError,RuntimeError,KeyError,TypeError,urllib.error.URLError):pass
+        except (AssertionError,RuntimeError,KeyError,TypeError,StopIteration,ValueError,urllib.error.URLError) as e:
+            print("DIAG upgrade poll",type(e).__name__,flush=True)
         time.sleep(5)
     raise RuntimeError('upgrade gate deadline')
 def discovery():
@@ -36,9 +37,13 @@ phase=sys.argv[1]
 if phase=='before':
     e=entry()['installation'];assert e['state']=='enabled' and e['version']=='1.0.0'
     def capture():
-        assert online() and record()['value']==-125
+        if not online():
+            print('DIAG old meter offline',flush=True);return False
+        r=record()
+        if r['value']!=-125:print('DIAG old meter exact value mismatch',flush=True);return False
         h=max((r for r in hist() if r['value']==-125),key=lambda r:ts(r['ts']))
         d=dev();disc=discovery()
+        print('DIAG old meter current/history present',flush=True)
         # The exact old image omits external number in protocol_config, so old CE's
         # UI flag is false even though telemetry is bound. Never rebind for this test.
         return {'installation_id':e['id'],'generation':e['generation'],'sample':h['ts'],'device_id':info['device_id'],'voucher':info['voucher'],'protocol_config':d['protocol_config'],'device_number':d['device_number'],'discovery_is_bind':bool(disc.get('is_bind'))}

@@ -194,7 +194,15 @@ step running-exact-candidate-image python3 "$CI/verify_running_image.py" "$IMAGE
 note "PASS official Agent activated container uses exact candidate image config $IMAGE"
 step actual-tenant-discovery-bind env ECHONET_UPGRADE_LEGACY=1 python3 "$CI/p001_bind.py"
 step refresh-broker-scope python3 tools/scope_sync.py once --stack-dir "$PWD"
-step capture-existing-meter-history python3 "$CI/upgrade_check.py" before
+STAGE=capture-existing-meter-history
+set +e
+python3 "$CI/upgrade_check.py" before > "$BASE/private/capture-old.log" 2>&1
+rc=$?
+set -e
+grep -E '^DIAG (upgrade poll [A-Za-z]+|old meter (offline|exact value mismatch|current/history present))$' "$BASE/private/capture-old.log" | sort | uniq -c >> "$E" || true
+python3 "$CI/owner_diagnostics.py" "$BASE/private/capture-old.log" >> "$E"
+if ((rc)); then exit "$rc"; fi
+note 'PASS capture-existing-meter-history'
 note 'PASS byte-equivalent isolated old 1.0.0 bound meter, current and history (legacy discovery indicator checked separately)'
 python3 - "$BASE/private/catalog-entry.json" "$BASE/private/catalog-entry-upgrade.json" "$NEW_IMAGE" <<'PYUPG'
 import json,sys

@@ -32,7 +32,10 @@ jobs:
           rc=0
           sudo env "PATH=$PATH" "GITHUB_ACTIONS=$GITHUB_ACTIONS" "RUNNER_OS=$RUNNER_OS" "RUNNER_ARCH=$RUNNER_ARCH" "RUNNER_TEMP=$RUNNER_TEMP" "TP819_PROJECT=$TP819_PROJECT" "TP819_LAB_DIR=$TP819_LAB_DIR" "TP819_EVIDENCE=$TP819_EVIDENCE" "TP819_COMMAND_CONTROL_GATE=$TP819_COMMAND_CONTROL_GATE" "TP819_PUBLIC_DIGEST_SMOKE=$TP819_PUBLIC_DIGEST_SMOKE" "TP819_STOCK_COMPAT_GATE=$TP819_STOCK_COMPAT_GATE" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory "GIT_CONFIG_VALUE_0=$PWD" bash ci/v1410/template.sh || rc=$?
           if sudo test -f "$TP819_EVIDENCE/acceptance.txt"; then
-            sudo chown "$(id -u):$(id -g)" "$(dirname "$TP819_LAB_DIR")" "$TP819_EVIDENCE" "$TP819_EVIDENCE"/*
+            sudo chown "$(id -u):$(id -g)" "$(dirname "$TP819_LAB_DIR")" "$TP819_EVIDENCE"
+            for artifact in acceptance.txt template-captured.json template-import-summary.json; do
+              if sudo test -f "$TP819_EVIDENCE/$artifact"; then sudo chown "$(id -u):$(id -g)" "$TP819_EVIDENCE/$artifact"; fi
+            done
           fi
           exit "$rc"
       - name: Sanitized acceptance evidence
