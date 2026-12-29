@@ -121,6 +121,9 @@ PYDIAG
   note 'PASS native-auth-owner-profile'
 fi
 step native-bootstrap python3 config/native/prepare.py --bootstrap
+if [[ -n "${TP819_NATIVE_AUTH_IMAGE:-}" ]]; then
+  step native-profile-after-bootstrap python3 "$CI/native_auth_post_bootstrap.py"
+fi
 if [[ "${TP819_COMMAND_CONTROL_GATE:-0}" == 1 ]]; then
   STAGE=owner-schema
   docker compose exec -T postgres psql -U postgres -d ThingsPanel -Atqc "SELECT to_regclass('public.broker_plugin_command_executions') IS NOT NULL" | grep -qx t
