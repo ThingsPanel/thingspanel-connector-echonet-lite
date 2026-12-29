@@ -6,7 +6,7 @@ metadata:
   connectorKey: echonet-lite
   version: "1.1.0"
 spec:
-  image: ghcr.io/thingspanel/thingspanel-connector-echonet-lite:v1.1.0-home-ac-rc.1
+  image: ghcr.io/thingspanel/thingspanel-connector-echonet-lite:v1.1.0-home-ac-rc.2
   httpPort: 9001
   healthCheckPath: /health
   mqttTopicPrefix: "plugin/echonet-lite/"
