@@ -118,7 +118,7 @@ for line in pathlib.Path(sys.argv[1]).read_text(errors='replace').splitlines():
  elif re.fullmatch(r'[a-zA-Z_][a-zA-Z0-9_.]*(?:Error|Exception)(?::.*)?',line):print('Native auth exception',line.split(':',1)[0])
 PYDIAG
   if ((rc)); then exit "$rc"; fi
-  note 'PASS native-auth-owner-profile' 
+  note 'PASS native-auth-owner-profile'
 fi
 step native-bootstrap python3 config/native/prepare.py --bootstrap
 if [[ "${TP819_COMMAND_CONTROL_GATE:-0}" == 1 ]]; then
