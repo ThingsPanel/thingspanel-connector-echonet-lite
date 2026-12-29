@@ -104,6 +104,9 @@ p.write_text(s.replace(old,'  backend:\n    image: '+sys.argv[1],1))
 PYCAND
   note 'PASS candidate backend image selected (not a stock CE control test)'
 fi
+if [[ -n "${TP819_NATIVE_AUTH_IMAGE:-}" ]]; then
+  step native-auth-owner-profile python3 "$CI/native_auth_profile.py" "$TP819_NATIVE_AUTH_IMAGE"
+fi
 step native-bootstrap python3 config/native/prepare.py --bootstrap
 if [[ "${TP819_COMMAND_CONTROL_GATE:-0}" == 1 ]]; then
   STAGE=owner-schema
