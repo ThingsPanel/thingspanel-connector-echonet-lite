@@ -1,8 +1,8 @@
 {
   "id": "echonet-lite",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "kind": "service",
-  "description": "ECHONET Lite 智能电表 ThingsPanel connector",
+  "description": "ECHONET Lite 智能电表与家庭空调 ThingsPanel connector",
   "image_id": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
   "image_platform": "linux/arm64",
   "entrypoint": "/app",
@@ -24,7 +24,7 @@
     "service_plugin": {
       "name": "echonet-lite",
       "service_type": 2,
-      "description": "ECHONET Lite 智能电表 ThingsPanel connector",
+      "description": "ECHONET Lite 智能电表与家庭空调 ThingsPanel connector",
       "config": {
         "sub_topic_prefix": "plugin/echonet-lite/",
         "http_address": "{alias}:{http_port}"

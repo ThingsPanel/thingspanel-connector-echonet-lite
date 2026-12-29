@@ -2,11 +2,11 @@ apiVersion: device-connector/v1alpha1
 kind: DeviceConnectorManifest
 metadata:
   name: echonet-lite
-  displayName: "ECHONET Lite 智能电表"
+  displayName: "ECHONET Lite 智能电表与家庭空调"
   connectorKey: echonet-lite
-  version: "1.0.0"
+  version: "1.1.0"
 spec:
-  image: thingspanel/echonet-lite-connector:1.0.0-arm64
+  image: ghcr.io/thingspanel/thingspanel-connector-echonet-lite:v1.1.0-home-ac-rc.1
   httpPort: 9001
   healthCheckPath: /health
   mqttTopicPrefix: "plugin/echonet-lite/"
