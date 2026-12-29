@@ -36,7 +36,7 @@ def hist():
     if not isinstance(rows,list):raise ValueError('history unavailable')
     return [r for r in rows if r.get('device_id')==info['device_id'] and r.get('key')=='instantaneous_power_w' and r.get('ts') is not None]
 def dev():
-    d=api('GET','/api/v1/device/'+info['device_id'],tenant)
+    d=api('GET','/api/v1/device/detail/'+info['device_id'],tenant)
     if not isinstance(d,dict):raise ValueError('device detail absent')
     assert d.get('id')==info['device_id']
     return d

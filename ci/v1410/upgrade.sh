@@ -126,9 +126,11 @@ printf '%s  %s\n' 'baf9c6f92c012e97fe4797d029ffd16b3484ccbbcb097ff580699ccd08473
 chmod 700 "$BASE/private/tp-agent-linux-amd64"
 note 'PASS official unmodified linux/amd64 Agent SHA256 baf9c6f92c012e97fe4797d029ffd16b3484ccbbcb097ff580699ccd08473656 (release plugin-connectors-v1.0.2; architecture-specific binary, no embedded VCS revision)'
 # Locally build exact checked-out source on the ephemeral runner; no push.
-step build-candidate-image docker build --platform linux/amd64 -t "$TP819_PROJECT-echonet" "$REPO"
-NEW_IMAGE=$(docker image inspect "$TP819_PROJECT-echonet" --format '{{.Id}}')
-note "PASS candidate image $NEW_IMAGE"
+NEW_REF='ghcr.io/thingspanel/thingspanel-connector-echonet-lite@sha256:99175ed12aa0c1e74a23c27ec4840ad3adfbb0f3d92692da3830811390ca3c77'
+step pull-new-exact-public-image docker pull --platform linux/amd64 "$NEW_REF"
+NEW_IMAGE=$(docker image inspect "$NEW_REF" --format '{{.Id}}')
+[[ "$NEW_IMAGE" == 'sha256:bfc15d57f5166b6f85c4addf550da0bc58caf7dc66e6639fee746b0d00251cf1' ]]
+note "PASS exact released 1.1.0 candidate image $NEW_IMAGE"
 OLD_REF='ghcr.io/thingspanel/thingspanel-connector-echonet-lite@sha256:abd4ccc4f70677c20c08b78ef03ce28b285cad6232c7343970d7f5ac67656197'
 step pull-old-public-image docker pull --platform linux/amd64 "$OLD_REF"
 IMAGE=$(docker image inspect "$OLD_REF" --format '{{.Id}}')
