@@ -15,7 +15,9 @@ def until(f):
             v=f()
             if v:return v
         except (AssertionError,RuntimeError,KeyError,TypeError,StopIteration,ValueError,urllib.error.URLError) as e:
-            print("DIAG upgrade poll",type(e).__name__,flush=True)
+            import traceback
+            frame=traceback.extract_tb(e.__traceback__)[-1]
+            print("DIAG upgrade poll",type(e).__name__,frame.name,frame.lineno,flush=True)
         time.sleep(5)
     raise RuntimeError('upgrade gate deadline')
 def discovery():
@@ -26,13 +28,18 @@ def online():
     return d.get('is_online')==1 and d.get('device_status')==1
 def record():
     d=api('GET','/api/v1/telemetry/datas/current/'+info['device_id'],tenant)
+    if not isinstance(d,list):raise ValueError("current data unavailable")
     return next(r for r in d if r.get('device_id')==info['device_id'] and r.get('key')=='instantaneous_power_w' and r.get('ts') is not None)
 def hist():
     now=int(time.time())
-    return [r for r in api('GET','/api/v1/telemetry/datas/history',tenant,query={'device_id':info['device_id'],'key':'instantaneous_power_w','start_time':now-900,'end_time':now+2}) if r.get('device_id')==info['device_id'] and r.get('key')=='instantaneous_power_w' and r.get('ts') is not None]
+    rows=api('GET','/api/v1/telemetry/datas/history',tenant,query={'device_id':info['device_id'],'key':'instantaneous_power_w','start_time':now-900,'end_time':now+2})
+    if not isinstance(rows,list):raise ValueError('history unavailable')
+    return [r for r in rows if r.get('device_id')==info['device_id'] and r.get('key')=='instantaneous_power_w' and r.get('ts') is not None]
 def dev():
-    rows=api('GET','/api/v1/device/list',tenant,query={'name':'TP819-LAB-ECHONET_METER','page':1,'page_size':10})
-    return next(r for r in rows['list'] if r['id']==info['device_id'])
+    d=api('GET','/api/v1/device/'+info['device_id'],tenant)
+    if not isinstance(d,dict):raise ValueError('device detail absent')
+    assert d.get('id')==info['device_id']
+    return d
 phase=sys.argv[1]
 if phase=='before':
     e=entry()['installation'];assert e['state']=='enabled' and e['version']=='1.0.0'
@@ -42,6 +49,7 @@ if phase=='before':
         r=record()
         if r['value']!=-125:print('DIAG old meter exact value mismatch',flush=True);return False
         h=max((r for r in hist() if r['value']==-125),key=lambda r:ts(r['ts']))
+        print('DIAG old meter current/history present',flush=True)
         d=dev();disc=discovery()
         print('DIAG old meter current/history present',flush=True)
         # The exact old image omits external number in protocol_config, so old CE's

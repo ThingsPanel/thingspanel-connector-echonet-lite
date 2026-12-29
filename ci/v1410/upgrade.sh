@@ -199,7 +199,7 @@ set +e
 python3 "$CI/upgrade_check.py" before > "$BASE/private/capture-old.log" 2>&1
 rc=$?
 set -e
-grep -E '^DIAG (upgrade poll [A-Za-z]+|old meter (offline|exact value mismatch|current/history present))$' "$BASE/private/capture-old.log" | sort | uniq -c >> "$E" || true
+grep -E '^DIAG (upgrade poll [A-Za-z]+ [A-Za-z_]+ [0-9]+|old meter (offline|exact value mismatch|current/history present))$' "$BASE/private/capture-old.log" | sort | uniq -c >> "$E" || true
 python3 "$CI/owner_diagnostics.py" "$BASE/private/capture-old.log" >> "$E"
 if ((rc)); then exit "$rc"; fi
 note 'PASS capture-existing-meter-history'
