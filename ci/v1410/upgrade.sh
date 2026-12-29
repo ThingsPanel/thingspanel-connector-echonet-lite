@@ -147,6 +147,24 @@ for i in (1,2):
  else: assert not c.get('Labels')
 PY
 note "PASS exact old image OCI source/revision labels only and candidate no labels; neither has volumes/onbuild"
+# Exact public 1.0.0 cannot be prepared by the unmodified Agent because
+# it has OCI Config.Labels (observed real failed install, run 52496434031).
+# A laboratory-only derivative keeps the exact executable bytes; do not change
+# Agent policy, signatures, production image or claim exact prior installation.
+step extract-old-executable bash -c 'set -e; c=$(docker create "$1"); docker cp "$c:/app" "$2"; docker rm "$c"' _ "$OLD_REF" "$BASE/private/old-app"
+OLD_APP_SHA=$(sha256sum "$BASE/private/old-app" | cut -d" " -f1)
+mkdir "$BASE/private/old-context"; cp "$BASE/private/old-app" "$BASE/private/old-context/app"
+chmod 755 "$BASE/private/old-context/app"
+cat > "$BASE/private/old-context/Dockerfile" <<'OLDFILE'
+FROM scratch
+COPY app /app
+USER 65534:65534
+ENTRYPOINT ["/app"]
+OLDFILE
+step build-lab-old-byte-equivalent docker build --platform linux/amd64 -t "$TP819_PROJECT-old-lab" "$BASE/private/old-context"
+IMAGE=$(docker image inspect "$TP819_PROJECT-old-lab" --format '{{.Id}}')
+step verify-lab-old-executable bash -c 'set -e; c=$(docker create "$1"); docker cp "$c:/app" "$2"; docker rm "$c"; test "$(sha256sum "$2" | cut -d" " -f1)" = "$3"' _ "$IMAGE" "$BASE/private/lab-old-app" "$OLD_APP_SHA"
+note "PASS isolated prior app byte-identical SHA256 $OLD_APP_SHA; derived image $IMAGE, not exact old public image"
 # Signed operator catalog with a unique key for this disposable runner only.
 step lab-signing-key openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out "$BASE/private/trust/lab-only-key.pem"
 step lab-public-root openssl pkey -in "$BASE/private/trust/lab-only-key.pem" -pubout -out "$BASE/private/trust/lab-only-root.pem"
@@ -177,7 +195,7 @@ note "PASS official Agent activated container uses exact candidate image config 
 step actual-tenant-discovery-bind env ECHONET_UPGRADE_LEGACY=1 python3 "$CI/p001_bind.py"
 step refresh-broker-scope python3 tools/scope_sync.py once --stack-dir "$PWD"
 step capture-existing-meter-history python3 "$CI/upgrade_check.py" before
-note 'PASS original public 1.0.0 bound meter, current and history (legacy discovery indicator checked separately)'
+note 'PASS byte-equivalent isolated old 1.0.0 bound meter, current and history (legacy discovery indicator checked separately)'
 python3 - "$BASE/private/catalog-entry.json" "$BASE/private/catalog-entry-upgrade.json" "$NEW_IMAGE" <<'PYUPG'
 import json,sys
 p=json.load(open(sys.argv[1]));assert p['version']=='1.0.0'
@@ -191,4 +209,4 @@ step apply-1-1-0-config python3 "$CI/upgrade_check.py" apply
 step verify-exact-new-image python3 "$CI/verify_running_image.py" "$NEW_IMAGE"
 step refresh-upgraded-broker-scope python3 tools/scope_sync.py once --stack-dir "$PWD"
 step verify-old-history-and-fresh-meter python3 "$CI/upgrade_check.py" after
-note 'PASS exact prior public 1.0.0 to candidate 1.1.0 stock CE upgrade: install ID, higher generation, original device/voucher, historic row and newer telemetry retained; legacy discovery indicator explicitly characterized'
+note 'PASS isolated prior byte-equivalent 1.0.0 to candidate 1.1.0 stock CE upgrade: install ID, higher generation, original device/voucher, historic row and newer telemetry retained; legacy discovery indicator explicitly characterized'
