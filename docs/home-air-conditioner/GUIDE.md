@@ -6,8 +6,7 @@
 |---|---|
 | 已安装 MAC-568IF-E / MAC-578IF-E / MAC-588IF-E，并且所在区域的官方 Wi-Fi Control App 有 Edit Unit → ECHONET Lite | 本地 ECHONET Lite，后续采集无需云账号、Home Assistant 或新增网关 |
 | 商用中央空调已启用并获授权的 BACnet 或有匹配确切机型及点表的 Modbus 网关 | 复用 ThingsPanel 已有标准连接器；例如 AE-C400 / EW-C50 需先核实已注册的 BACnet 连接许可 |
-| 已有合法授权并在运行的 Home Assistant MELCloud Home ATA | 可选[现有 HA→MQTT 免费模板](https://r.thingspanel.cn/marketplace/f9a6e86d-4b63-4670-a000-841d1876f9fc)，仅两个遥测点，不必另外安装 HA |
-| 上述条件均不满足 | 暂无经过验证的直连方案；不要先买新网关或另装 HA，也不要自行切换区域云服务 |
+| 上述直接或已启用商业标准接口条件均不满足 | 暂无经过验证的直连方案；不要先买新网关或另装 HA（三菱 HA 中转方案已废止），也不要自行切换区域云服务 |
 
 重要：三菱电机新西兰 Wi-Fi Control 的 [官方 ECHONET Lite 说明](https://mitsubishi-electric.co.nz/wifi/learn_echonet.aspx) 明确兼容上述三个接口型号；实际还需确认完整后缀、区域 App、固件及设置入口。欧洲 MELCloud Home [设备接口说明](https://www.melcloud.com/en/products/residential-melcloud-home/melcloud-home-wi-fi-devices) 的 MAC-597IF-E 要求互联网连接，不能据此推定支持同样的局域网接口。商用控制器 [官方目录](https://www.mitsubishielectric.com/bu/air-conditioning-systems/products/pdf/ae-c400_catalog.pdf#page=6) 有 BACnet 许可要求；没有针对该机型的真实接口与点表就不要猜测。不是全部三菱型号的通用插件。
 
